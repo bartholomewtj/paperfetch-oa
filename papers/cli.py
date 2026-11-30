@@ -30,6 +30,7 @@ from papers.landing import download_from_landing, is_publisher_url
 from papers.openalex import resolve as openalex_resolve
 from papers.openaire import resolve as openaire_resolve
 from papers.preprints import resolve as preprint_resolve, shortcut_urls
+from papers.pubmed import search as search_pubmed
 from papers.related import resolve as related_resolve
 from papers.semanticscholar import resolve as s2_resolve
 from papers.unpaywall import LookupError, lookup
@@ -360,6 +361,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
 
+    search_p = sub.add_parser("search", help="Search PubMed for citations and abstracts")
+    search_p.add_argument("query", help="Topic or PubMed fielded search expression")
+    search_p.add_argument("--limit", type=int, default=10, help="Maximum results, 1-100 (default 10)")
+
     get_p = sub.add_parser("get", help="Fetch one or more papers by DOI or title")
     get_p.add_argument(
         "doi",
@@ -381,6 +386,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         return 1
     try:
+        if args.cmd == "search":
+            print(json.dumps(search_pubmed(args.query, args.limit, _mailto())), flush=True)
+            return 0
         if args.cmd == "status":
             print(json.dumps(status_report()), flush=True)
             return 0

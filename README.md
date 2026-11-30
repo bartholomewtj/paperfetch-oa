@@ -8,6 +8,21 @@ It only fetches copies that are already open. It does not log in anywhere.
 
 Python 3.10+.
 
+## Search PubMed
+
+After installation, set `PAPERS_MAILTO` and run:
+
+```
+python -m papers search "spaced repetition AND medical education" --limit 5
+```
+
+Search accepts PubMed field tags and Boolean expressions. It returns one JSON
+object with the total match count and up to 100 relevance-ranked citations
+(default 10). Each result includes the PMID, title, source, abstract, DOI and
+PMCID when available. Records without a DOI remain in the results. Pass selected
+DOIs to `papers get` for full text. Search uses NCBI directly, supports the
+optional `NCBI_API_KEY`, and leaves the local cache untouched.
+
 ## Install
 
 ```
