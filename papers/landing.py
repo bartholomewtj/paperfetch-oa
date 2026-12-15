@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from html.parser import HTMLParser
+from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
 from papers.extract import looks_like_pdf
@@ -85,7 +86,7 @@ def pdf_urls_from_html(html: str, base: str) -> list[str]:
     return parser.urls
 
 
-def download_from_landing(url: str, dest, mailto: str) -> bool:
+def download_from_landing(url: str, dest: Path, mailto: str) -> bool:
     """Fetch `url`. If it is a PDF, write it; else parse HTML for a PDF link.
 
     One hop. Returns True when dest is a PDF. Publisher hosts are skipped.

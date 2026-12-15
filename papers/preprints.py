@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import time
+from pathlib import Path
 
 from papers.cache import (
     TEXT_FLOOR,
@@ -54,9 +55,7 @@ def _targets(doi: str) -> tuple[list[str], bool] | None:
             f"https://www.biorxiv.org/content/{doi}v1.full.pdf",
             f"https://www.medrxiv.org/content/{doi}v1.full.pdf",
         ], False
-    if re.match(r"^10\.312(19|22|24|34|35|36)/osf\.io/", doi) or doi.startswith(
-        "10.35542/osf.io/"
-    ):
+    if re.match(r"^10\.312(19|22|24|34|35|36)/osf\.io/", doi) or doi.startswith("10.35542/osf.io/"):
         id_ = doi.split("/osf.io/", 1)[-1].strip()
         return ([f"https://osf.io/{id_}/download"] if id_ else []), False
     if doi.startswith("10.48550/arxiv."):
@@ -77,9 +76,7 @@ def _targets(doi: str) -> tuple[list[str], bool] | None:
         if not m:
             return [], False
         ver = m.group(2) or "1"
-        return [
-            f"https://www.preprints.org/manuscript/{m.group(1)}/v{ver}/download"
-        ], False
+        return [f"https://www.preprints.org/manuscript/{m.group(1)}/v{ver}/download"], False
     return None
 
 
@@ -124,7 +121,7 @@ def resolve(doi: str, mailto: str) -> str | None:
     return "miss"
 
 
-def _drop(path) -> None:
+def _drop(path: Path) -> None:
     if path.exists():
         try:
             path.unlink()
@@ -135,8 +132,8 @@ def _drop(path) -> None:
 def _try_urls(
     doi: str,
     urls: list[str],
-    dest_pdf,
-    dest_txt,
+    dest_pdf: Path,
+    dest_txt: Path,
     mailto: str,
     is_arxiv: bool,
 ) -> str | None:

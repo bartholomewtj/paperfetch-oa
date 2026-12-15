@@ -11,7 +11,6 @@ import urllib.request
 from papers.cache import normalize_doi
 from papers.fetch import TIMEOUT_SEC, user_agent
 
-
 # Crossref ranks reviewer reports, "Faculty Opinions" datasets, and
 # posted-content (preprint servers) above the journal article they
 # describe. Nature Precedings is typed as journal-article and ranks

@@ -7,9 +7,14 @@ import socket
 import urllib.error
 import urllib.request
 from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import urlparse
 
 from papers.extract import looks_like_pdf
+
+if TYPE_CHECKING:
+    from http.client import HTTPMessage
+    from typing import IO
 
 TIMEOUT_SEC = 30
 MAX_PDF_BYTES = 50 * 1024 * 1024
@@ -36,7 +41,7 @@ def user_agent(mailto: str) -> str:
 
 
 def _bad_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-    if getattr(ip, "ipv4_mapped", None) is not None:
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
         ip = ip.ipv4_mapped
     return bool(
         ip.is_private
@@ -84,7 +89,15 @@ def assert_url_safe(url: str) -> None:
 
 
 class SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: IO[bytes],
+        code: int,
+        msg: str,
+        headers: HTTPMessage,
+        newurl: str,
+    ) -> urllib.request.Request | None:
         assert_url_safe(newurl)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 

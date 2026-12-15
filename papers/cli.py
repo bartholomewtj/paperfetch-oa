@@ -5,6 +5,7 @@ import json
 import os
 import sys
 
+from papers.biorxiv import resolve as biorxiv_resolve
 from papers.cache import (
     MAX_CHARS,
     TEXT_FLOOR,
@@ -20,16 +21,16 @@ from papers.cache import (
     text_path,
     write_meta,
 )
-from papers.biorxiv import resolve as biorxiv_resolve
 from papers.core import resolve as core_resolve
 from papers.crossref import resolve_title as crossref_resolve_title
 from papers.europepmc import resolve as europepmc_resolve
 from papers.extract import write_text
 from papers.fetch import FetchError, download_pdf
 from papers.landing import download_from_landing, is_publisher_url
-from papers.openalex import resolve as openalex_resolve
 from papers.openaire import resolve as openaire_resolve
-from papers.preprints import resolve as preprint_resolve, shortcut_urls
+from papers.openalex import resolve as openalex_resolve
+from papers.preprints import resolve as preprint_resolve
+from papers.preprints import shortcut_urls
 from papers.pubmed import search as search_pubmed
 from papers.related import resolve as related_resolve
 from papers.semanticscholar import resolve as s2_resolve
@@ -70,7 +71,7 @@ def _no_oa_record(
     tried: str,
     browser_urls: list[str] | None = None,
 ) -> dict:
-    rec = {
+    rec: dict[str, object] = {
         "status": "no_oa",
         "doi": doi,
         "title": title or "",
@@ -199,8 +200,8 @@ def get_paper(raw: str) -> tuple[dict, int]:
                 "resolver": "unpaywall",
                 "version": version,
                 "license": lic,
-                "journal": result.journal,
-                "year": result.year,
+                "journal": result.journal if result else None,
+                "year": result.year if result else None,
                 "text_chars": n,
             },
         )
@@ -363,7 +364,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     search_p = sub.add_parser("search", help="Search PubMed for citations and abstracts")
     search_p.add_argument("query", help="Topic or PubMed fielded search expression")
-    search_p.add_argument("--limit", type=int, default=10, help="Maximum results, 1-100 (default 10)")
+    search_p.add_argument(
+        "--limit", type=int, default=10, help="Maximum results, 1-100 (default 10)"
+    )
 
     get_p = sub.add_parser("get", help="Fetch one or more papers by DOI or title")
     get_p.add_argument(

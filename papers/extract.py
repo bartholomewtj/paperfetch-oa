@@ -44,7 +44,9 @@ _CANONICAL = [
     ("conclusions", re.compile(r"(summary and )?conclusions?|concluding remarks")),
     (
         "references",
-        re.compile(r"references?( and notes| list| cited)?|bibliography|literature cited|works cited"),
+        re.compile(
+            r"references?( and notes| list| cited)?|bibliography|literature cited|works cited"
+        ),
     ),
 ]
 _HEADING_PREFIX = re.compile(r"^\s*(?:(?:\d+(?:\.\d+)*|[ivx]+)[.):|\s]+)?", re.IGNORECASE)
@@ -163,7 +165,9 @@ def write_jats_text(xml_text: str, dest: Path) -> int:
 _HTML_KEEP_CLASSES = ("abstract", "main-article-body")
 _HTML_SKIP_CLASSES = ("ref-list", "ack", "kwd-group")
 _HTML_SKIP_TAGS = frozenset({"script", "style", "nav", "header", "footer"})
-_HTML_BLOCK_TAGS = frozenset({"p", "div", "section", "h1", "h2", "h3", "h4", "h5", "li", "tr", "table", "caption"})
+_HTML_BLOCK_TAGS = frozenset(
+    {"p", "div", "section", "h1", "h2", "h3", "h4", "h5", "li", "tr", "table", "caption"}
+)
 _HTML_HEADING_TAGS = frozenset({"h1", "h2", "h3", "h4"})
 _SENTINEL = "\x00"
 
@@ -283,10 +287,10 @@ def looks_like_pdf(data: bytes) -> bool:
 _MARGIN = 0.07  # top and bottom 7% of the page hold running headers and footers
 
 
-def _pdf_lines(doc) -> list[dict]:
+def _pdf_lines(doc: pymupdf.Document) -> list[dict]:
     """One record per text line, in reading order, with font size and margin flag."""
     lines: list[dict] = []
-    for pno, page in enumerate(doc):
+    for pno, page in enumerate(doc.pages()):
         height = page.rect.height or 1.0
         try:
             blocks = page.get_text("dict")["blocks"]
@@ -304,7 +308,9 @@ def _pdf_lines(doc) -> list[dict]:
                         "page": pno,
                         "text": text,
                         "size": max(s["size"] for s in spans),
-                        "bold": all(("Bold" in s.get("font", "")) or (s.get("flags", 0) & 16) for s in spans),
+                        "bold": all(
+                            ("Bold" in s.get("font", "")) or (s.get("flags", 0) & 16) for s in spans
+                        ),
                         "first": spans[0],
                         "margin": y1 < height * _MARGIN or y0 > height * (1 - _MARGIN),
                     }
@@ -368,12 +374,12 @@ def _pick_headings(lines: list[dict], body_size: float) -> dict[int, tuple[str, 
     return chosen
 
 
-def _pdf_sections(doc) -> str | None:
+def _pdf_sections(doc: pymupdf.Document) -> str | None:
     """Section-marked text, or None when the PDF shows no standard headings."""
     lines = _drop_running_lines(_pdf_lines(doc), len(doc))
     if not lines:
         return None
-    sizes = Counter()
+    sizes: Counter[float] = Counter()
     for ln in lines:
         sizes[round(ln["size"], 1)] += len(ln["text"])
     body_size = sizes.most_common(1)[0][0]
@@ -441,7 +447,7 @@ def extract_text(pdf: Path) -> str:
             if marked is not None:
                 return marked
             parts: list[str] = []
-            for page in doc:
+            for page in doc.pages():
                 parts.append(page.get_text() or "")
             return "\n".join(parts)
     except Exception:

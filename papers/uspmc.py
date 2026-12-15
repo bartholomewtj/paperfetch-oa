@@ -7,11 +7,11 @@ import os
 import re
 import urllib.parse
 import xml.etree.ElementTree as ET
+from collections.abc import Iterator
 
 from papers.cache import TEXT_FLOOR, meta_path, pdf_path, text_path, write_meta
 from papers.extract import extract_html, write_text
 from papers.fetch import download_pdf, fetch_bytes
-
 
 AWS_BUCKET = "https://pmc-oa-opendata.s3.amazonaws.com/"
 BIOC_URL = "https://www.ncbi.nlm.nih.gov/research/bionlp/RESTful/pmcoa.cgi/BioC_json/{id}/unicode"
@@ -140,11 +140,7 @@ def resolve(doi: str, mailto: str) -> bool:
         # /articles/{PMCID}/pdf/ link is a JavaScript proof-of-work page
         # (HTTP 200, text/html), so it is not a resolver step.
         try:
-            listing_url = (
-                AWS_BUCKET
-                + "?list-type=2&prefix="
-                + urllib.parse.quote(pmcid + ".")
-            )
+            listing_url = AWS_BUCKET + "?list-type=2&prefix=" + urllib.parse.quote(pmcid + ".")
             key = aws_pdf_key(fetch_bytes(listing_url, mailto), pmcid)
             if key:
                 download_pdf(AWS_BUCKET + key, dest_pdf, mailto)
@@ -245,7 +241,7 @@ def bioc_text(data: object) -> str:
     return "\n\n".join(chunks)
 
 
-def _bioc_passages(obj: object):
+def _bioc_passages(obj: object) -> Iterator[dict]:
     if isinstance(obj, dict):
         passages = obj.get("passages")
         if isinstance(passages, list):
