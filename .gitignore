@@ -8,19 +8,8 @@ uv.lock
 .env
 .paperfetch/
 
-# Factory stays on this machine; not on GitHub
-/adws/
-/specs/
-/requests/
-/app_docs/
-
-# Public-repo extras moved off GitHub
+# Local scratch/archive stays untracked
 /archive/
 
-# Archify visual-check captures stay local
+# Local diagram check captures stay untracked
 /docs/pipeline.visual-check.*
-
-# Pickup snapshot; leftover NEXT-SESSION/ROADMAP must not be committed.
-/STATE.md
-/NEXT-SESSION.md
-/ROADMAP.md

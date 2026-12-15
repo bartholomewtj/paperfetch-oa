@@ -95,13 +95,23 @@ papers status
 
 ## How it works
 
-[![How papers get works](docs/pipeline.png)](https://bartholomewtj.github.io/paperfetch-oa/pipeline.html)
-
-*[Open the interactive diagram](https://bartholomewtj.github.io/paperfetch-oa/pipeline.html)* — pan, zoom, and three views: DOI to text.txt, OA ladder, and failure exits.
+```mermaid
+flowchart TD
+    cmd["papers get<br/>DOI or title"] -->|"input"| identify["Identify DOI<br/>Crossref if title"]
+    identify -->|"no match"| no_doi["no_doi (exit 1)"]
+    identify -->|"PAPERS_MAILTO unset"| config_error["config_error (exit 1)"]
+    identify --> cache[("~/.paperfetch<br/>text.txt · meta.json")]
+    cache -.->|"text.txt ready"| ok["JSON + text.txt<br/>status: ok (exit 0)"]
+    cache -->|"not cached"| ladder["OA ladder<br/>Europe PMC → US PMC → bioRxiv/medRxiv → Unpaywall → OpenAlex<br/>→ Semantic Scholar → preprints → CORE (key) → Crossref related → OpenAIRE"]
+    ladder -->|"none found"| no_oa["no_oa · retry (exit 2)"]
+    ladder -->|"first readable copy"| extract["Extract text<br/>PyMuPDF / XML / HTML"]
+    extract -->|"text too short"| unreadable["unreadable_pdf (exit 2)"]
+    extract -->|"ok"| ok
+```
 
 1. **Identify.** A `10.…` token is a DOI. Anything else goes to Crossref. Missing `PAPERS_MAILTO` is `config_error`.
 2. **Cache.** Hits live under `~/.paperfetch` (Windows: `%USERPROFILE%\.paperfetch`). A readable `text.txt` already there is returned as `ok` with no download.
-3. **OA ladder.** First readable copy wins: Europe PMC → US PMC → bioRxiv / medRxiv → Unpaywall (PDFs, then repository landing pages) → OpenAlex → Semantic Scholar (including an arXiv id on the same record) → preprint URL shortcuts → Crossref `has-preprint` → CORE (only with a key) → OpenAIRE.
+3. **OA ladder.** First readable copy wins: Europe PMC → US PMC → bioRxiv / medRxiv → Unpaywall (PDFs, then repository landing pages) → OpenAlex → Semantic Scholar (including an arXiv id on the same record) → preprint URL shortcuts → CORE (only with a key) → Crossref related/`has-preprint` (`tried` records `related`) → OpenAIRE.
 4. **Extract.** PyMuPDF turns the PDF into `text.txt`. Europe PMC XML and PMC HTML write the same shape.
 5. **Return.** JSON on stdout. Files stay in the cache for the next run.
 
@@ -152,10 +162,11 @@ A usage error always prints JSON on stdout (`status: "config_error"`) and exits 
 
 ## Optional keys
 
-Neither is required.
+None are required.
 
 - `SEMANTIC_SCHOLAR_API_KEY` — higher Semantic Scholar rate limits. Without a key, a 429 skips that resolver for the rest of the process. Never commit keys.
-- `CORE_API_KEY` — adds [CORE](https://core.ac.uk/services/api) as the last resolver. Register free at https://core.ac.uk/api-keys/register. Without a key CORE is skipped.
+- `CORE_API_KEY` — adds [CORE](https://core.ac.uk/services/api) after preprint shortcuts (not last). Register free at https://core.ac.uk/api-keys/register. Without a key CORE is skipped.
+- `NCBI_API_KEY` — higher NCBI/PMC rate limits. `papers status` reports `ncbi_key_set`. Never commit keys.
 
 A batch (`papers get` with several inputs, or `papers get -`) keeps those skip/error memos for the whole run, so a keyless Semantic Scholar 429 sleeps once, not once per DOI.
 

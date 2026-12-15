@@ -1,19 +1,20 @@
-# paperfetch-oa — map
+# paperfetch-oa
 
-Public OA-only subset of paperfetch. Upstream is
-`Projects\tools\paperfetch`. Shared changes land there first, then copy
-OA-safe files here 1:1.
+Open-access-only Python CLI for searching PubMed and fetching legal open-access full text from a DOI or title. See `README.md` for installation, usage, and the resolver ladder.
 
-## Go here for
+## Repo map
 
-| Task | Read |
+| Path | Purpose |
 |---|---|
-| What it is, install | `README.md` |
-| Change the ladder | `Projects\tools\paperfetch` (read its `CONTEXT.md`) |
+| `papers/cli.py` | CLI entry point (`papers get`, `papers search`, `papers status`) and OA resolver ladder |
+| `papers/pubmed.py` | PubMed citation and abstract search via NCBI E-utilities |
+| `papers/*.py` | Individual OA resolvers, PDF download/SSRF guard, text/section extraction, and cache helpers |
+| `tests/` | Offline `pytest` suite (fixtures in `tests/fixtures/`) and privacy hygiene gate |
+| `docs/pipeline.workflow.json` | Machine-readable workflow spec for `papers get` |
+| `pyproject.toml` | Package metadata and `papers` console script entry point |
 
-## Standing rules
+## Maintenance notes
 
-- No CKN, `miss`, `ingest`, or `queued_ckn` here.
-- Do not `pip install` this on the machine that has upstream paperfetch.
-- **STATE.md tidy:** rewrite the whole file at session end; never append.
-  Only *now* and at most three *next* actions. Missing is fine.
+- **OA-only scope:** Only public, unauthenticated open-access sources belong in this repository. Never add paywall bypasses, institutional login/proxy code, or credentials.
+- **Docs stay in sync with code:** Whenever the resolver ladder, CLI subcommands, or environment variables change in `papers/`, update `README.md` and `docs/pipeline.workflow.json` in the same PR.
+- **Tests:** Run `python -m pytest -q` (offline only, no network or API keys required).

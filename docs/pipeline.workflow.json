@@ -16,7 +16,7 @@
         "id": "resolver-fallback",
         "label": "OA ladder",
         "focus": ["cache", "ladder", "extract", "no_oa"],
-        "note": "Europe PMC, then US PMC, bioRxiv, Unpaywall, OpenAlex, Semantic Scholar, preprint URLs, then CORE."
+        "note": "Europe PMC, then US PMC, bioRxiv, Unpaywall, OpenAlex, Semantic Scholar, preprint URLs, CORE, Crossref related, OpenAIRE."
       },
       {
         "id": "failure-exits",
@@ -106,7 +106,7 @@
       "type": "cloud",
       "label": "OA ladder",
       "sublabel": "Europe PMC first",
-      "tag": "Unpaywall · OpenAlex · CORE",
+      "tag": "Unpaywall · OpenAlex · CORE · related · OpenAIRE",
       "width": 132
     },
     {
