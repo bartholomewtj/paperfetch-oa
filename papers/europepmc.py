@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import urllib.parse
-from pathlib import Path
 
 from papers.cache import TEXT_FLOOR, pdf_path, text_path, write_meta
 from papers.extract import extract_jats

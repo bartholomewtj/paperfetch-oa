@@ -59,7 +59,9 @@ def _citation(record: ET.Element) -> dict:
 def search(query: str, limit: int, mailto: str) -> dict:
     if not query.strip() or not 1 <= limit <= 100:
         raise ValueError("Provide a PubMed query and a limit between 1 and 100.")
-    raw = _request("esearch", mailto, term=query, retmode="json", sort="relevance", retmax=str(limit))
+    raw = _request(
+        "esearch", mailto, term=query, retmode="json", sort="relevance", retmax=str(limit)
+    )
     try:
         result = json.loads(raw)["esearchresult"]
         ids = result["idlist"]

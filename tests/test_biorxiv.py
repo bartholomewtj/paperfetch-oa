@@ -49,7 +49,9 @@ def _pdf_stub(monkeypatch, fixture: str, downloads: list[str]):
 def test_biorxiv_success(home, monkeypatch):
     calls: list[str] = []
     downloads: list[str] = []
-    _api_stub(monkeypatch, {"biorxiv": (FIXTURES / "biorxiv_details_response.json").read_bytes()}, calls)
+    _api_stub(
+        monkeypatch, {"biorxiv": (FIXTURES / "biorxiv_details_response.json").read_bytes()}, calls
+    )
     _pdf_stub(monkeypatch, "biorxiv_sample.pdf", downloads)
 
     assert resolve(DOI, MAILTO) is True
@@ -94,7 +96,9 @@ def test_medrxiv_fallback(home, monkeypatch):
 def test_biorxiv_text_under_floor(home, monkeypatch):
     calls: list[str] = []
     downloads: list[str] = []
-    _api_stub(monkeypatch, {"biorxiv": (FIXTURES / "biorxiv_details_response.json").read_bytes()}, calls)
+    _api_stub(
+        monkeypatch, {"biorxiv": (FIXTURES / "biorxiv_details_response.json").read_bytes()}, calls
+    )
     _pdf_stub(monkeypatch, "biorxiv_short.pdf", downloads)
 
     assert resolve(DOI, MAILTO) is False
@@ -125,13 +129,21 @@ def test_api_error_fallthrough(home, monkeypatch):
 
     # HTTP 500 on both servers.
     calls: list[str] = []
-    _api_stub(monkeypatch, {"biorxiv": FetchError("HTTP Error 500"), "medrxiv": FetchError("HTTP Error 500")}, calls)
+    _api_stub(
+        monkeypatch,
+        {"biorxiv": FetchError("HTTP Error 500"), "medrxiv": FetchError("HTTP Error 500")},
+        calls,
+    )
     assert resolve(DOI, MAILTO) is False
     assert len(calls) == 2
 
     # Timeout.
     calls.clear()
-    _api_stub(monkeypatch, {"biorxiv": TimeoutError("timed out"), "medrxiv": TimeoutError("timed out")}, calls)
+    _api_stub(
+        monkeypatch,
+        {"biorxiv": TimeoutError("timed out"), "medrxiv": TimeoutError("timed out")},
+        calls,
+    )
     assert resolve(DOI, MAILTO) is False
 
     # Garbage body.
@@ -140,7 +152,9 @@ def test_api_error_fallthrough(home, monkeypatch):
 
     # PDF download blocked (Cloudflare 403) after a good API answer: one
     # retry after a gap, then give up cleanly.
-    _api_stub(monkeypatch, {"biorxiv": (FIXTURES / "biorxiv_details_response.json").read_bytes()}, calls)
+    _api_stub(
+        monkeypatch, {"biorxiv": (FIXTURES / "biorxiv_details_response.json").read_bytes()}, calls
+    )
     attempts: list[str] = []
     sleeps: list[float] = []
 
@@ -161,7 +175,9 @@ def test_api_error_fallthrough(home, monkeypatch):
 def test_pdf_retry_succeeds_after_one_403(home, monkeypatch):
     calls: list[str] = []
     attempts: list[str] = []
-    _api_stub(monkeypatch, {"biorxiv": (FIXTURES / "biorxiv_details_response.json").read_bytes()}, calls)
+    _api_stub(
+        monkeypatch, {"biorxiv": (FIXTURES / "biorxiv_details_response.json").read_bytes()}, calls
+    )
 
     def flaky(url, dest, mailto):
         attempts.append(url)

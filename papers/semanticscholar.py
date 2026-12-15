@@ -56,7 +56,13 @@ def resolve(doi: str, mailto: str) -> str | None:
                     _skip_for_process = True
                     return None
                 return "miss"
-            except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError, UnicodeDecodeError):
+            except (
+                urllib.error.URLError,
+                TimeoutError,
+                OSError,
+                json.JSONDecodeError,
+                UnicodeDecodeError,
+            ):
                 return "miss"
         else:
             return "miss"

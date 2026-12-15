@@ -22,7 +22,7 @@ from papers.cache import (
     write_meta,
 )
 from papers.cli import main
-from papers.extract import extract_html, extract_jats, extract_text, looks_like_pdf, write_jats_text
+from papers.extract import extract_html, extract_jats, extract_text, write_jats_text
 from papers.fetch import FetchError, SafeRedirectHandler, UnsafeUrl, assert_url_safe, download_pdf
 from papers.unpaywall import Lookup, LookupError, lookup
 
@@ -235,7 +235,9 @@ def test_empty_text_pdf_is_not_ok(home, capsys, monkeypatch):
     assert extract_text(empty).strip() == ""
     monkeypatch.setattr(
         "papers.cli.lookup",
-        lambda doi, mailto: Lookup(True, "https://files.example/paper.pdf", "Empty", "", 2007, "cc-by", "publishedVersion"),
+        lambda doi, mailto: Lookup(
+            True, "https://files.example/paper.pdf", "Empty", "", 2007, "cc-by", "publishedVersion"
+        ),
     )
 
     def fake_dl(url, dest, mailto):
@@ -374,7 +376,7 @@ def test_download_html_rejected(home, monkeypatch):
 
     monkeypatch.setattr(urllib.request, "build_opener", lambda *a, **k: FakeOpener())
     dest = pdf_path(PLOS)
-    with pytest.raises(Exception):
+    with pytest.raises(FetchError):
         download_pdf("https://files.example/paper.pdf", dest, "tester@example.test")
     assert not dest.exists()
 
@@ -410,7 +412,9 @@ def test_html_as_pdf_falls_through_to_queue(home, capsys, monkeypatch):
 
     monkeypatch.setattr(
         "papers.cli.lookup",
-        lambda doi, mailto: Lookup(True, "https://files.example/paper.pdf", "T", "", 2007, None, None),
+        lambda doi, mailto: Lookup(
+            True, "https://files.example/paper.pdf", "T", "", 2007, None, None
+        ),
     )
 
     def reject(url, dest, mailto):
@@ -430,7 +434,9 @@ def test_publisher_pdf_blocked_next_resolver_still_runs(home, capsys, monkeypatc
 
     monkeypatch.setattr(
         "papers.cli.lookup",
-        lambda doi, mailto: Lookup(True, "https://www.nature.com/x.pdf", "T", "Nature", 2013, None, None),
+        lambda doi, mailto: Lookup(
+            True, "https://www.nature.com/x.pdf", "T", "Nature", 2013, None, None
+        ),
     )
 
     def reject(url, dest, mailto):
@@ -444,6 +450,7 @@ def test_publisher_pdf_blocked_next_resolver_still_runs(home, capsys, monkeypatc
         write_pdf(pdf_path(doi), "full text " * 400)
         from papers.cache import text_path
         from papers.extract import write_text
+
         write_text(pdf_path(doi), text_path(doi))
         write_meta(doi, {"title": "T", "resolver": "openalex", "text_chars": 4000})
         return "hit"
@@ -476,6 +483,7 @@ def test_unpaywall_short_pdf_falls_through_to_openalex(home, capsys, monkeypatch
         called.append(doi)
         write_pdf(pdf_path(doi), "full text " * 400)
         from papers.extract import write_text as _wt
+
         _wt(pdf_path(doi), text_path(doi))
         write_meta(doi, {"title": "T", "resolver": "openalex", "text_chars": 4000})
         return "hit"
@@ -530,10 +538,23 @@ def test_unpaywall_locations_repository_first():
     from papers.unpaywall import _locations
 
     payload = {
-        "best_oa_location": {"url_for_pdf": "https://pub/x.pdf", "host_type": "publisher", "version": "publishedVersion"},
+        "best_oa_location": {
+            "url_for_pdf": "https://pub/x.pdf",
+            "host_type": "publisher",
+            "version": "publishedVersion",
+        },
         "oa_locations": [
-            {"url_for_pdf": "https://pub/x.pdf", "host_type": "publisher", "version": "publishedVersion"},
-            {"url_for_pdf": "https://pmc/x.pdf", "host_type": "repository", "version": "acceptedVersion", "license": "cc-by"},
+            {
+                "url_for_pdf": "https://pub/x.pdf",
+                "host_type": "publisher",
+                "version": "publishedVersion",
+            },
+            {
+                "url_for_pdf": "https://pmc/x.pdf",
+                "host_type": "repository",
+                "version": "acceptedVersion",
+                "license": "cc-by",
+            },
             {"url_for_pdf": None, "host_type": "repository"},
         ],
     }
@@ -627,7 +648,9 @@ def test_epmc_hit_ok_without_pdf(home, capsys, monkeypatch):
 
     monkeypatch.setattr("papers.europepmc.fetch_bytes", fake_fetch_bytes)
     monkeypatch.setattr("papers.cli.europepmc_resolve", papers.europepmc.resolve)
-    monkeypatch.setattr("papers.cli.lookup", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no unpaywall")))
+    monkeypatch.setattr(
+        "papers.cli.lookup", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no unpaywall"))
+    )
 
     code, out, _ = run(capsys, ["get", PLOS])
     rec = json.loads(out)
@@ -820,7 +843,9 @@ def test_openalex_hit_ok(home, capsys, monkeypatch):
     monkeypatch.setattr("papers.cli.openalex_resolve", papers.openalex.resolve)
     monkeypatch.setattr(
         "papers.cli.lookup",
-        lambda doi, mailto: Lookup(False, None, "A mutation in the VPS33A gene", "PLoS ONE", 2007, None, None),
+        lambda doi, mailto: Lookup(
+            False, None, "A mutation in the VPS33A gene", "PLoS ONE", 2007, None, None
+        ),
     )
 
     code, out, _ = run(capsys, ["get", PLOS])
@@ -940,7 +965,11 @@ def test_openalex_cdn_falls_back_to_other_location(home, capsys, monkeypatch):
             raise AssertionError("CDN URL must never be fetched")
         write_pdf(dest, "OpenAlex fallback readable paper content " * 30)
 
-    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=None: io.BytesIO(json.dumps(payload).encode()))
+    monkeypatch.setattr(
+        urllib.request,
+        "urlopen",
+        lambda req, timeout=None: io.BytesIO(json.dumps(payload).encode()),
+    )
     monkeypatch.setattr("papers.openalex.download_pdf", fake_download_pdf)
     monkeypatch.setattr("papers.cli.openalex_resolve", papers.openalex.resolve)
     monkeypatch.setattr(
@@ -965,7 +994,11 @@ def test_openalex_null_best_uses_locations_pdf(home, capsys, monkeypatch):
         "best_oa_location": {"pdf_url": None},
         "locations": [
             {"pdf_url": None},
-            {"pdf_url": "https://files.example.test/alt.pdf", "version": "publishedVersion", "license": "cc-by"},
+            {
+                "pdf_url": "https://files.example.test/alt.pdf",
+                "version": "publishedVersion",
+                "license": "cc-by",
+            },
         ],
     }
 
@@ -973,7 +1006,11 @@ def test_openalex_null_best_uses_locations_pdf(home, capsys, monkeypatch):
         assert url == "https://files.example.test/alt.pdf"
         write_pdf(dest, "OpenAlex alt location readable paper content " * 30)
 
-    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=None: io.BytesIO(json.dumps(payload).encode()))
+    monkeypatch.setattr(
+        urllib.request,
+        "urlopen",
+        lambda req, timeout=None: io.BytesIO(json.dumps(payload).encode()),
+    )
     monkeypatch.setattr("papers.openalex.download_pdf", fake_download_pdf)
     monkeypatch.setattr("papers.cli.openalex_resolve", papers.openalex.resolve)
     monkeypatch.setattr(
@@ -1169,6 +1206,7 @@ def test_psyarxiv_preprint_ok(home, capsys, monkeypatch):
 
 def test_arxiv_preprint_ok(home, capsys, monkeypatch):
     import time
+
     import papers.preprints
 
     doi = "10.48550/arXiv.2301.00001"
@@ -1200,6 +1238,7 @@ def test_arxiv_preprint_ok(home, capsys, monkeypatch):
 
 def test_arxiv_rate_limit(monkeypatch):
     import time
+
     import papers.preprints
 
     sleeps = []
@@ -1251,17 +1290,27 @@ def test_title_argument_crossref_skips_peer_review(home, capsys, monkeypatch):
     cr = {
         "message": {
             "items": [
-                {"DOI": "10.7554/elife.00461.010", "type": "peer-review",
-                 "title": ["Decision letter: A mutation in the VPS33A gene"]},
-                {"DOI": "10.3410/f.1", "type": "dataset",
-                 "title": ["Faculty Opinions recommendation of A mutation"]},
-                {"DOI": PLOS, "type": "journal-article",
-                 "title": ["A mutation in the VPS33A gene"]},
+                {
+                    "DOI": "10.7554/elife.00461.010",
+                    "type": "peer-review",
+                    "title": ["Decision letter: A mutation in the VPS33A gene"],
+                },
+                {
+                    "DOI": "10.3410/f.1",
+                    "type": "dataset",
+                    "title": ["Faculty Opinions recommendation of A mutation"],
+                },
+                {
+                    "DOI": PLOS,
+                    "type": "journal-article",
+                    "title": ["A mutation in the VPS33A gene"],
+                },
             ]
         }
     }
     monkeypatch.setattr(
-        urllib.request, "urlopen",
+        urllib.request,
+        "urlopen",
         lambda req, timeout=None: io.BytesIO(json.dumps(cr).encode()),
     )
     code, out, err = run(capsys, ["get", "A mutation in the VPS33A gene"])
@@ -1275,21 +1324,37 @@ def test_title_argument_crossref_prefers_journal_over_nature_precedings(home, ca
     cr = {
         "message": {
             "items": [
-                {"DOI": "10.1038/npre.2007.361.1", "type": "journal-article",
-                 "title": ["Sharing detailed research data is associated with increased citation rate"],
-                 "container-title": ["Nature Precedings"]},
-                {"DOI": "10.1038/npre.2007.361", "type": "journal-article",
-                 "title": ["Sharing detailed research data is associated with increased citation rate"],
-                 "container-title": ["Nature Precedings"]},
-                {"DOI": PLOS, "type": "journal-article",
-                 "title": ["Sharing detailed research data is associated with increased citation rate"],
-                 "container-title": ["PLoS ONE"],
-                 "ISSN": ["1932-6203"]},
+                {
+                    "DOI": "10.1038/npre.2007.361.1",
+                    "type": "journal-article",
+                    "title": [
+                        "Sharing detailed research data is associated with increased citation rate"
+                    ],
+                    "container-title": ["Nature Precedings"],
+                },
+                {
+                    "DOI": "10.1038/npre.2007.361",
+                    "type": "journal-article",
+                    "title": [
+                        "Sharing detailed research data is associated with increased citation rate"
+                    ],
+                    "container-title": ["Nature Precedings"],
+                },
+                {
+                    "DOI": PLOS,
+                    "type": "journal-article",
+                    "title": [
+                        "Sharing detailed research data is associated with increased citation rate"
+                    ],
+                    "container-title": ["PLoS ONE"],
+                    "ISSN": ["1932-6203"],
+                },
             ]
         }
     }
     monkeypatch.setattr(
-        urllib.request, "urlopen",
+        urllib.request,
+        "urlopen",
         lambda req, timeout=None: io.BytesIO(json.dumps(cr).encode()),
     )
     code, out, err = run(
@@ -1307,18 +1372,31 @@ def test_title_argument_crossref_skips_posted_content(home, capsys, monkeypatch)
     cr = {
         "message": {
             "items": [
-                {"DOI": "10.1038/npre.2007.361.1", "type": "posted-content",
-                 "title": ["Sharing detailed research data is associated with increased citation rate"]},
-                {"DOI": PLOS, "type": "journal-article",
-                 "title": ["Sharing detailed research data is associated with increased citation rate"]},
+                {
+                    "DOI": "10.1038/npre.2007.361.1",
+                    "type": "posted-content",
+                    "title": [
+                        "Sharing detailed research data is associated with increased citation rate"
+                    ],
+                },
+                {
+                    "DOI": PLOS,
+                    "type": "journal-article",
+                    "title": [
+                        "Sharing detailed research data is associated with increased citation rate"
+                    ],
+                },
             ]
         }
     }
     monkeypatch.setattr(
-        urllib.request, "urlopen",
+        urllib.request,
+        "urlopen",
         lambda req, timeout=None: io.BytesIO(json.dumps(cr).encode()),
     )
-    code, out, err = run(capsys, ["get", "Sharing detailed research data is associated with increased citation rate"])
+    code, out, err = run(
+        capsys, ["get", "Sharing detailed research data is associated with increased citation rate"]
+    )
     assert code == 0
     assert json.loads(out)["doi"] == PLOS
 
@@ -1328,15 +1406,22 @@ def test_title_argument_crossref_prefers_journal_article(home, capsys, monkeypat
     cr = {
         "message": {
             "items": [
-                {"DOI": "10.1000/chapter", "type": "book-chapter",
-                 "title": ["Something else entirely"]},
-                {"DOI": PLOS, "type": "journal-article",
-                 "title": ["Also not an exact match but it is the article"]},
+                {
+                    "DOI": "10.1000/chapter",
+                    "type": "book-chapter",
+                    "title": ["Something else entirely"],
+                },
+                {
+                    "DOI": PLOS,
+                    "type": "journal-article",
+                    "title": ["Also not an exact match but it is the article"],
+                },
             ]
         }
     }
     monkeypatch.setattr(
-        urllib.request, "urlopen",
+        urllib.request,
+        "urlopen",
         lambda req, timeout=None: io.BytesIO(json.dumps(cr).encode()),
     )
     code, out, _ = run(capsys, ["get", "not an exact title at all"])
@@ -1350,15 +1435,22 @@ def test_title_argument_crossref_exact_title_beats_rank(home, capsys, monkeypatc
     cr = {
         "message": {
             "items": [
-                {"DOI": "10.1000/other", "type": "book-chapter",
-                 "title": ["Is a mutation in the VPS33A gene enough?"]},
-                {"DOI": PLOS, "type": "journal-article",
-                 "title": ["A mutation in the VPS33A gene"]},
+                {
+                    "DOI": "10.1000/other",
+                    "type": "book-chapter",
+                    "title": ["Is a mutation in the VPS33A gene enough?"],
+                },
+                {
+                    "DOI": PLOS,
+                    "type": "journal-article",
+                    "title": ["A mutation in the VPS33A gene"],
+                },
             ]
         }
     }
     monkeypatch.setattr(
-        urllib.request, "urlopen",
+        urllib.request,
+        "urlopen",
         lambda req, timeout=None: io.BytesIO(json.dumps(cr).encode()),
     )
     code, out, _ = run(capsys, ["get", "a mutation in the vps33a gene."])
@@ -1414,8 +1506,13 @@ def test_openalex_extraction_error_falls_through(home, capsys, monkeypatch):
 
     oa_json = (FIXTURES / "openalex_oa.json").read_bytes()
     monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=None: io.BytesIO(oa_json))
-    monkeypatch.setattr("papers.openalex.download_pdf", lambda url, dest, mailto: write_pdf(dest, "test"))
-    monkeypatch.setattr("papers.openalex.write_text", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("corrupt pdf")))
+    monkeypatch.setattr(
+        "papers.openalex.download_pdf", lambda url, dest, mailto: write_pdf(dest, "test")
+    )
+    monkeypatch.setattr(
+        "papers.openalex.write_text",
+        lambda *a, **k: (_ for _ in ()).throw(RuntimeError("corrupt pdf")),
+    )
     monkeypatch.setattr("papers.cli.openalex_resolve", papers.openalex.resolve)
     monkeypatch.setattr(
         "papers.cli.lookup",
@@ -1479,7 +1576,9 @@ def test_openalex_failure_after_download_cleans_up_files(home, capsys, monkeypat
 
     oa_json = (FIXTURES / "openalex_oa.json").read_bytes()
     monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=None: io.BytesIO(oa_json))
-    monkeypatch.setattr("papers.openalex.download_pdf", lambda url, dest, mailto: write_pdf(dest, "test"))
+    monkeypatch.setattr(
+        "papers.openalex.download_pdf", lambda url, dest, mailto: write_pdf(dest, "test")
+    )
 
     def fake_write_text(dest_pdf, dest_txt):
         dest_txt.parent.mkdir(parents=True, exist_ok=True)
@@ -1487,7 +1586,10 @@ def test_openalex_failure_after_download_cleans_up_files(home, capsys, monkeypat
         return 1100
 
     monkeypatch.setattr("papers.openalex.write_text", fake_write_text)
-    monkeypatch.setattr("papers.openalex.write_meta", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("meta write fail")))
+    monkeypatch.setattr(
+        "papers.openalex.write_meta",
+        lambda *a, **k: (_ for _ in ()).throw(RuntimeError("meta write fail")),
+    )
     monkeypatch.setattr("papers.cli.openalex_resolve", papers.openalex.resolve)
     monkeypatch.setattr(
         "papers.cli.lookup",
@@ -1513,7 +1615,9 @@ def test_near_preprint_prefixes_skip_shortcut(home, capsys, monkeypatch):
     monkeypatch.setattr("papers.cli.preprint_resolve", papers.preprints.resolve)
     monkeypatch.setattr(
         "papers.cli.lookup",
-        lambda d, mailto: Lookup(False, None, "Near prefix paper", "Test Journal", 2024, None, None),
+        lambda d, mailto: Lookup(
+            False, None, "Near prefix paper", "Test Journal", 2024, None, None
+        ),
     )
 
     for doi in ["10.31234/osf.iox", "10.48550/arxivx"]:
@@ -1546,7 +1650,9 @@ def _core_wire(monkeypatch, discover: dict | None, key: str = "test-key"):
     monkeypatch.setattr("papers.cli.core_resolve", papers.core.resolve)
     monkeypatch.setattr(
         "papers.cli.lookup",
-        lambda doi, mailto: Lookup(False, None, "A mutation in the VPS33A gene", "PLoS ONE", 2007, None, None),
+        lambda doi, mailto: Lookup(
+            False, None, "A mutation in the VPS33A gene", "PLoS ONE", 2007, None, None
+        ),
     )
     return calls
 
@@ -1554,10 +1660,21 @@ def _core_wire(monkeypatch, discover: dict | None, key: str = "test-key"):
 def test_core_hit_ok(home, capsys, monkeypatch):
     from papers.cache import read_meta
 
-    calls = _core_wire(monkeypatch, _core_search(
-        {"doi": "10.1136/bmj.n71", "title": "wrong record", "downloadUrl": "https://core.ac.uk/download/9.pdf"},
-        {"doi": PLOS.upper(), "title": "Sharing detailed research data", "downloadUrl": "https://core.ac.uk/download/1.pdf"},
-    ))
+    calls = _core_wire(
+        monkeypatch,
+        _core_search(
+            {
+                "doi": "10.1136/bmj.n71",
+                "title": "wrong record",
+                "downloadUrl": "https://core.ac.uk/download/9.pdf",
+            },
+            {
+                "doi": PLOS.upper(),
+                "title": "Sharing detailed research data",
+                "downloadUrl": "https://core.ac.uk/download/1.pdf",
+            },
+        ),
+    )
     code, out, _ = run(capsys, ["get", PLOS])
     rec = json.loads(out)
     assert code == 0
@@ -1571,13 +1688,18 @@ def test_core_hit_ok(home, capsys, monkeypatch):
 
 
 def test_core_falls_back_to_source_url_when_core_download_fails(home, capsys, monkeypatch):
-    import papers.core
 
-    _core_wire(monkeypatch, _core_search({
-        "doi": PLOS, "title": "t",
-        "downloadUrl": "https://core.ac.uk/download/1.pdf",
-        "sourceFulltextUrls": ["http://openaccess.example.ac.uk/1/paper.pdf"],
-    }))
+    _core_wire(
+        monkeypatch,
+        _core_search(
+            {
+                "doi": PLOS,
+                "title": "t",
+                "downloadUrl": "https://core.ac.uk/download/1.pdf",
+                "sourceFulltextUrls": ["http://openaccess.example.ac.uk/1/paper.pdf"],
+            }
+        ),
+    )
     tried_urls = []
 
     def flaky_download(url, dest, mailto):
@@ -1592,11 +1714,18 @@ def test_core_falls_back_to_source_url_when_core_download_fails(home, capsys, mo
     assert code == 0
     assert rec["status"] == "ok"
     assert rec["resolver"] == "core"
-    assert tried_urls == ["https://core.ac.uk/download/1.pdf", "http://openaccess.example.ac.uk/1/paper.pdf"]
+    assert tried_urls == [
+        "https://core.ac.uk/download/1.pdf",
+        "http://openaccess.example.ac.uk/1/paper.pdf",
+    ]
 
 
 def test_core_no_key_skipped_not_in_tried(home, capsys, monkeypatch):
-    calls = _core_wire(monkeypatch, _core_search({"doi": PLOS, "downloadUrl": "https://core.ac.uk/download/1.pdf"}), key="")
+    calls = _core_wire(
+        monkeypatch,
+        _core_search({"doi": PLOS, "downloadUrl": "https://core.ac.uk/download/1.pdf"}),
+        key="",
+    )
     code, out, _ = run(capsys, ["get", PLOS])
     rec = json.loads(out)
     assert code == 2
@@ -1606,7 +1735,9 @@ def test_core_no_key_skipped_not_in_tried(home, capsys, monkeypatch):
 
 
 def test_core_null_link_falls_through_to_queue(home, capsys, monkeypatch):
-    _core_wire(monkeypatch, _core_search({"doi": PLOS, "downloadUrl": "", "sourceFulltextUrls": []}))
+    _core_wire(
+        monkeypatch, _core_search({"doi": PLOS, "downloadUrl": "", "sourceFulltextUrls": []})
+    )
     code, out, _ = run(capsys, ["get", PLOS])
     rec = json.loads(out)
     assert code == 2
@@ -1634,7 +1765,9 @@ def test_semanticscholar_hit_ok(home, capsys, monkeypatch):
     monkeypatch.setattr("papers.cli.s2_resolve", papers.semanticscholar.resolve)
     monkeypatch.setattr(
         "papers.cli.lookup",
-        lambda doi, mailto: Lookup(False, None, "A mutation in the VPS33A gene", "PLoS ONE", 2007, None, None),
+        lambda doi, mailto: Lookup(
+            False, None, "A mutation in the VPS33A gene", "PLoS ONE", 2007, None, None
+        ),
     )
 
     code, out, _ = run(capsys, ["get", PLOS])
@@ -1649,7 +1782,9 @@ def test_semanticscholar_hit_ok(home, capsys, monkeypatch):
     assert pdf_path(PLOS).is_file()
     assert read_meta(PLOS).get("resolver") == "semanticscholar"
     assert len(urls_called) == 1
-    assert "api.semanticscholar.org/graph/v1/paper/DOI:10.1371/journal.pone.0000308" in urls_called[0]
+    assert (
+        "api.semanticscholar.org/graph/v1/paper/DOI:10.1371/journal.pone.0000308" in urls_called[0]
+    )
     assert "fields=title,openAccessPdf,externalIds" in urls_called[0]
 
 
@@ -1845,7 +1980,9 @@ def test_status_seeded_cache(home, capsys, monkeypatch):
     xml_text = ("XML body text content. " * 40).strip()
     text_path(xml_doi).parent.mkdir(parents=True, exist_ok=True)
     text_path(xml_doi).write_text(xml_text, encoding="utf-8")
-    write_meta(xml_doi, {"title": "XML Paper", "resolver": "europepmc", "text_chars": len(xml_text)})
+    write_meta(
+        xml_doi, {"title": "XML Paper", "resolver": "europepmc", "text_chars": len(xml_text)}
+    )
     text2_len = len(xml_text)
 
     # 3. Unreadable paper with PDF and short text
@@ -1931,7 +2068,9 @@ def test_uspmc_never_requests_direct_pdf(home, capsys, monkeypatch):
     def fake_fetch_bytes(url, mailto):
         if "idconv" in url:
             return (FIXTURES / "idconv_hit.json").read_bytes()
-        if url.startswith("https://pmc-oa-opendata.s3.amazonaws.com/?list-type=2&prefix=PMC7102627."):
+        if url.startswith(
+            "https://pmc-oa-opendata.s3.amazonaws.com/?list-type=2&prefix=PMC7102627."
+        ):
             return (FIXTURES / "aws_listing_pmc7102627.xml").read_bytes()
         raise AssertionError(f"unexpected url: {url}")
 
@@ -1969,7 +2108,15 @@ def test_extract_html_keeps_abstract_and_body_only():
     assert "18 of the 23 (78%) carriers" in text  # body
     assert "rs7946" in text  # table cells
     # dropped: page chrome, keywords, acknowledgments, references
-    for gone in ("official website", "Search in PMC", "Keywords:", "DK55865", "Zeisel SH. Choline", "Similar articles", "Vulnerability"):
+    for gone in (
+        "official website",
+        "Search in PMC",
+        "Keywords:",
+        "DK55865",
+        "Zeisel SH. Choline",
+        "Similar articles",
+        "Vulnerability",
+    ):
         assert gone not in text, gone
     assert extract_html("<html><body><p>Sign in to view this article</p></body></html>") == ""
     assert extract_html("") == ""
@@ -2093,7 +2240,9 @@ def test_uspmc_metadata_coercion(home, capsys, monkeypatch):
     def fake_fetch_bytes(url, mailto):
         if "idconv" in url:
             return json.dumps(data).encode("utf-8")
-        if url.startswith("https://pmc-oa-opendata.s3.amazonaws.com/?list-type=2&prefix=PMC7102627."):
+        if url.startswith(
+            "https://pmc-oa-opendata.s3.amazonaws.com/?list-type=2&prefix=PMC7102627."
+        ):
             return (FIXTURES / "aws_listing_pmc7102627.xml").read_bytes()
         raise AssertionError(f"unexpected url: {url}")
 
@@ -2142,7 +2291,9 @@ def test_get_batch_stdin_three_dois_in_order(home, capsys, monkeypatch):
         raise AssertionError("network should not run")
 
     monkeypatch.setattr("papers.cli.lookup", boom)
-    monkeypatch.setattr("sys.stdin", io.StringIO("\n".join([dois[0], "", dois[1], "  ", dois[2]]) + "\n"))
+    monkeypatch.setattr(
+        "sys.stdin", io.StringIO("\n".join([dois[0], "", dois[1], "  ", dois[2]]) + "\n")
+    )
     code, out, err = run(capsys, ["get", "-"])
     assert code == 0
     lines = out.splitlines()
@@ -2195,7 +2346,9 @@ def test_get_batch_s2_skip_holds_across_batch(home, capsys, monkeypatch):
 
     def fake_429_urlopen(req, timeout=None):
         calls.append(req.full_url)
-        raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", hdrs=None, fp=io.BytesIO(b""))
+        raise urllib.error.HTTPError(
+            req.full_url, 429, "Too Many Requests", hdrs=None, fp=io.BytesIO(b"")
+        )
 
     monkeypatch.setattr(urllib.request, "urlopen", fake_429_urlopen)
     monkeypatch.setattr("papers.cli.s2_resolve", papers.semanticscholar.resolve)
@@ -2214,7 +2367,7 @@ def test_get_batch_s2_skip_holds_across_batch(home, capsys, monkeypatch):
 
 
 def test_landing_pdf_urls_from_html():
-    from papers.landing import pdf_urls_from_html, is_publisher_url
+    from papers.landing import is_publisher_url, pdf_urls_from_html
 
     html = """
     <html><head>
@@ -2271,11 +2424,19 @@ def test_unpaywall_publisher_block_sets_browser_urls(home, capsys, monkeypatch):
     monkeypatch.setattr(
         "papers.cli.lookup",
         lambda doi, mailto: Lookup(
-            True, pub, "HMG paper", "Human Molecular Genetics", 2021, None, "publishedVersion",
+            True,
+            pub,
+            "HMG paper",
+            "Human Molecular Genetics",
+            2021,
+            None,
+            "publishedVersion",
             locations=[(pub, None, "publishedVersion")],
         ),
     )
-    monkeypatch.setattr("papers.cli.download_pdf", lambda *a, **k: (_ for _ in ()).throw(FetchError("not a PDF")))
+    monkeypatch.setattr(
+        "papers.cli.download_pdf", lambda *a, **k: (_ for _ in ()).throw(FetchError("not a PDF"))
+    )
     code, out, _ = run(capsys, ["get", CLOSED])
     rec = json.loads(out)
     assert code == 2
@@ -2308,10 +2469,16 @@ def test_openaire_hit_ok(home, capsys, monkeypatch):
             }
         ]
     }
-    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=None: io.BytesIO(json.dumps(payload).encode()))
+    monkeypatch.setattr(
+        urllib.request,
+        "urlopen",
+        lambda req, timeout=None: io.BytesIO(json.dumps(payload).encode()),
+    )
     monkeypatch.setattr(
         "papers.openaire.download_pdf",
-        lambda url, dest, mailto: write_pdf(dest, "OpenAIRE repository readable paper content " * 30),
+        lambda url, dest, mailto: write_pdf(
+            dest, "OpenAIRE repository readable paper content " * 30
+        ),
     )
     monkeypatch.setattr("papers.cli.openaire_resolve", papers.openaire.resolve)
     monkeypatch.setattr(
@@ -2431,9 +2598,7 @@ def test_preprints_org_403_sets_browser_urls(home, capsys, monkeypatch):
     rec = json.loads(out)
     assert code == 2
     assert rec["status"] == "no_oa"
-    assert rec["browser_urls"] == [
-        "https://www.preprints.org/manuscript/202401.0123/v1/download"
-    ]
+    assert rec["browser_urls"] == ["https://www.preprints.org/manuscript/202401.0123/v1/download"]
     assert rec["tried"].startswith("europepmc,unpaywall,preprint")
     assert "preprint" in rec["tried"].split(",")
 
@@ -2447,7 +2612,11 @@ def test_s2_skips_closed_pdf_uses_arxiv(home, capsys, monkeypatch):
         "externalIds": {"ArXiv": "2301.00001", "DOI": PLOS},
         "openAccessPdf": {"url": "https://other-journal.example/wrong.pdf", "status": "CLOSED"},
     }
-    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=None: io.BytesIO(json.dumps(payload).encode()))
+    monkeypatch.setattr(
+        urllib.request,
+        "urlopen",
+        lambda req, timeout=None: io.BytesIO(json.dumps(payload).encode()),
+    )
     urls_called = []
 
     def fake_download(url, dest, mailto):
@@ -2472,7 +2641,9 @@ def test_s2_skips_closed_pdf_uses_arxiv(home, capsys, monkeypatch):
 def test_related_preprint_from_crossref(home, capsys, monkeypatch):
     import papers.related
 
-    monkeypatch.setattr("papers.related.preprint_of", lambda doi, mailto: "10.1101/2024.01.01.123456")
+    monkeypatch.setattr(
+        "papers.related.preprint_of", lambda doi, mailto: "10.1101/2024.01.01.123456"
+    )
     monkeypatch.setattr("papers.cli.related_resolve", papers.related.resolve)
     monkeypatch.setattr(
         "papers.cli.lookup",
@@ -2499,7 +2670,9 @@ def test_uspmc_bioc_when_html_is_shell(home, capsys, monkeypatch):
     import papers.uspmc
 
     monkeypatch.setattr("papers.cli.uspmc_resolve", papers.uspmc.resolve)
-    monkeypatch.setattr("papers.cli.lookup", lambda *a, **k: (_ for _ in ()).throw(AssertionError("unpaywall")))
+    monkeypatch.setattr(
+        "papers.cli.lookup", lambda *a, **k: (_ for _ in ()).throw(AssertionError("unpaywall"))
+    )
 
     bioc = {
         "documents": [
@@ -2577,7 +2750,9 @@ def test_crossref_preprint_of(monkeypatch):
     payload = {
         "message": {
             "relation": {
-                "has-preprint": [{"id-type": "doi", "id": "https://doi.org/10.1101/2024.01.01.123456"}]
+                "has-preprint": [
+                    {"id-type": "doi", "id": "https://doi.org/10.1101/2024.01.01.123456"}
+                ]
             }
         }
     }
@@ -2586,5 +2761,7 @@ def test_crossref_preprint_of(monkeypatch):
         "urlopen",
         lambda req, timeout=None: io.BytesIO(json.dumps(payload).encode()),
     )
-    assert preprint_of("10.1016/j.cell.2024.01.001", "t@example.test") == "10.1101/2024.01.01.123456"
+    assert (
+        preprint_of("10.1016/j.cell.2024.01.001", "t@example.test") == "10.1101/2024.01.01.123456"
+    )
     assert preprint_of("", "t@example.test") is None

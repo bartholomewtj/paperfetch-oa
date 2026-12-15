@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from papers.cache import cache_root
-from papers.fetch import TIMEOUT_SEC, FetchError, user_agent
+from papers.fetch import TIMEOUT_SEC, user_agent
 
 UNPAYWALL = "https://api.unpaywall.org/v2/{doi}"
 ERROR_TTL_SEC = 120
@@ -149,7 +149,14 @@ def lookup(doi: str, mailto: str) -> Lookup:
             payload = json.loads(resp.read().decode("utf-8"))
     except LookupError:
         raise
-    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError, ValueError) as exc:
+    except (
+        urllib.error.HTTPError,
+        urllib.error.URLError,
+        TimeoutError,
+        OSError,
+        json.JSONDecodeError,
+        ValueError,
+    ) as exc:
         remember_error(doi)
         raise LookupError(str(exc)) from exc
     if not isinstance(payload, dict):

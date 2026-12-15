@@ -14,7 +14,9 @@ MAX_CHARS = 12_000
 # Canonical section names. text.txt carries a "## Results" marker line before
 # each one found; meta.json lists them (lowercase) under "sections".
 SECTION_NAMES = ("abstract", "introduction", "methods", "results", "discussion", "conclusions")
-_SECTION_MARKER = re.compile(r"^## (" + "|".join(n.title() for n in SECTION_NAMES) + r")$", re.MULTILINE)
+_SECTION_MARKER = re.compile(
+    r"^## (" + "|".join(n.title() for n in SECTION_NAMES) + r")$", re.MULTILINE
+)
 
 _BAD_CHARS = '<>:"\\|?*'
 _RESERVED = re.compile(
@@ -165,5 +167,3 @@ def cache_inventory() -> dict:
         "cached": {"count": cached_count, "chars": cached_chars},
         "unreadable": {"count": unreadable_count},
     }
-
-
