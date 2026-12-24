@@ -38,7 +38,12 @@ jobs:
       - name: Install dependencies
         run: uv pip install --system -e . pytest
 
+      # On Windows runners the default temp folder is on the slow C: drive.
       - name: Run pytest
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+          TMPDIR: ${{ runner.temp }}
         run: python -m pytest -q
 
   lint:
